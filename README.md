@@ -1,4 +1,4 @@
-<p align="center"><img src="pics/icon.png" width="128" height="128" alt="Kontext icon: a page with one highlighted line under a magnifying glass"></p>
+<p align="center"><img src="pics/icon.png" width="128" height="128" alt="Kontext icon: lines of text with a yellow lens that makes one highlighted word stand out"></p>
 
 <h1 align="center">Kontext</h1>
 

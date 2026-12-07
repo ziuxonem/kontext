@@ -2,6 +2,7 @@
 // Usage: swift scripts/make_icon.swift   (run from the repo root)
 import AppKit
 
+// "Keyword in context": lines of text run edge to edge; a yellow lens makes one word glow.
 func drawIcon(size: CGFloat) -> NSBitmapImageRep {
     let px = Int(size)
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
@@ -11,80 +12,62 @@ func drawIcon(size: CGFloat) -> NSBitmapImageRep {
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.scaleBy(x: size / 1024, y: size / 1024)   // draw on a 1024 grid
+    let space = CGColorSpaceCreateDeviceRGB()
 
-    // Background tile (macOS icon grid: 824pt body, ~185pt corner radius), soft shadow.
-    let body = CGRect(x: 100, y: 100, width: 824, height: 824)
-    let tile = CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil)
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-    ctx.addPath(tile)
-    ctx.setFillColor(NSColor.black.cgColor)
-    ctx.fillPath()
-    ctx.restoreGState()
-
-    ctx.saveGState()
-    ctx.addPath(tile)
-    ctx.clip()
-    let bg = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [
-        NSColor(srgbRed: 0.33, green: 0.30, blue: 0.86, alpha: 1).cgColor,   // indigo (top)
-        NSColor(srgbRed: 0.07, green: 0.62, blue: 0.72, alpha: 1).cgColor,   // teal (bottom)
-    ] as CFArray, locations: [0, 1])!
-    ctx.drawLinearGradient(bg, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
-    ctx.restoreGState()
-
-    // Document sheet.
-    let sheet = CGRect(x: 250, y: 215, width: 430, height: 560)
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: NSColor.black.withAlphaComponent(0.3).cgColor)
-    ctx.addPath(CGPath(roundedRect: sheet, cornerWidth: 36, cornerHeight: 36, transform: nil))
-    ctx.setFillColor(NSColor.white.cgColor)
-    ctx.fillPath()
-    ctx.restoreGState()
-
-    // Text lines; the third one is highlighted, as a search match would be.
-    let lineColor = NSColor(white: 0.78, alpha: 1).cgColor
-    let lines: [(y: CGFloat, w: CGFloat)] = [(680, 330), (620, 290), (560, 250), (500, 320), (440, 200), (380, 270), (320, 180)]
-    for (i, l) in lines.enumerated() {
-        let rect = CGRect(x: 300, y: l.y, width: l.w, height: 26)
-        if i == 2 {
-            ctx.addPath(CGPath(roundedRect: rect.insetBy(dx: -14, dy: -12), cornerWidth: 10, cornerHeight: 10, transform: nil))
-            ctx.setFillColor(NSColor(srgbRed: 1.0, green: 0.83, blue: 0.2, alpha: 1).cgColor)
-            ctx.fillPath()
-            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: 13, cornerHeight: 13, transform: nil))
-            ctx.setFillColor(NSColor(white: 0.35, alpha: 1).cgColor)
-        } else {
-            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: 13, cornerHeight: 13, transform: nil))
-            ctx.setFillColor(lineColor)
-        }
+    func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
+        CGColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: a)
+    }
+    func bar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: CGColor) {
+        ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h),
+                           cornerWidth: h / 2, cornerHeight: h / 2, transform: nil))
+        ctx.setFillColor(c)
         ctx.fillPath()
     }
 
-    // Magnifying glass over the lower right.
-    let center = CGPoint(x: 640, y: 380), radius: CGFloat = 130
+    // Background tile (macOS icon grid: 824pt body, ~185pt corner radius), soft shadow.
+    let tile = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824),
+                      cornerWidth: 185, cornerHeight: 185, transform: nil)
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 20, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-    // handle
-    ctx.setLineCap(.round)
-    ctx.setLineWidth(70)
-    ctx.setStrokeColor(NSColor(white: 0.15, alpha: 1).cgColor)
-    let angle = -CGFloat.pi / 4
-    let start = CGPoint(x: center.x + cos(angle) * (radius + 20), y: center.y + sin(angle) * (radius + 20))
-    let end = CGPoint(x: center.x + cos(angle) * (radius + 135), y: center.y + sin(angle) * (radius + 135))
-    ctx.move(to: start); ctx.addLine(to: end); ctx.strokePath()
-    // lens glass + rim
-    ctx.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-    ctx.setFillColor(NSColor(srgbRed: 0.85, green: 0.95, blue: 1.0, alpha: 0.35).cgColor)
-    ctx.fillPath()
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0x000000, 0.35))
+    ctx.addPath(tile); ctx.setFillColor(rgb(0)); ctx.fillPath()
     ctx.restoreGState()
-    ctx.setLineWidth(38)
-    ctx.setStrokeColor(NSColor(white: 0.15, alpha: 1).cgColor)
-    ctx.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-    ctx.strokePath()
-    // glint
-    ctx.setLineWidth(16)
-    ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.8).cgColor)
-    ctx.addArc(center: center, radius: radius - 45, startAngle: .pi * 0.6, endAngle: .pi * 0.9, clockwise: false)
-    ctx.strokePath()
+
+    ctx.saveGState()
+    ctx.addPath(tile); ctx.clip()
+    let bg = CGGradient(colorsSpace: space, colors: [rgb(0x1C2233), rgb(0x0B0F1A)] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(bg, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
+
+    // Dim lines of text running past the edges: the context.
+    let rows: [[CGFloat]] = [[120, 90, 160, 70, 140], [80, 150, 110, 130, 90], [140, 60, 120, 150, 100],
+                             [100, 130, 80, 140, 120], [130, 90, 150, 70, 130], [90, 140, 100, 120, 110]]
+    for (r, words) in rows.enumerated() {
+        var x: CGFloat = 60 - CGFloat(r % 2) * 60
+        let y = 790 - CGFloat(r) * 92
+        for w in words + words {
+            bar(x, y, w, 30, rgb(0x5A6480, 0.55))
+            x += w + 26
+        }
+    }
+
+    // The lens: inside it the page is bright and one word is highlighted.
+    let c = CGPoint(x: 512, y: 512), rad: CGFloat = 215
+    let lens = CGRect(x: c.x - rad, y: c.y - rad, width: rad * 2, height: rad * 2)
+    ctx.saveGState()
+    ctx.addEllipse(in: lens); ctx.clip()
+    ctx.setFillColor(rgb(0xF7F4EC)); ctx.fill(lens)
+    bar(300, 600, 170, 46, rgb(0x9AA0AE)); bar(500, 600, 230, 46, rgb(0x9AA0AE))
+    bar(270, 488, 120, 50, rgb(0x9AA0AE))
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 412, y: 474, width: 230, height: 78), cornerWidth: 16, cornerHeight: 16, transform: nil))
+    ctx.setFillColor(rgb(0xFFD23F)); ctx.fillPath()
+    bar(434, 494, 186, 40, rgb(0x2B2F3A))
+    bar(665, 488, 120, 50, rgb(0x9AA0AE))
+    bar(290, 376, 210, 46, rgb(0x9AA0AE)); bar(530, 376, 160, 46, rgb(0x9AA0AE))
+    ctx.restoreGState()
+    ctx.setLineWidth(30)
+    ctx.setStrokeColor(rgb(0xFFD23F))
+    ctx.addEllipse(in: lens); ctx.strokePath()
+    ctx.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep
